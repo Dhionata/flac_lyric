@@ -10,10 +10,12 @@ import comparison.application.usecases.OpenFileLocationUseCase
 import comparison.application.usecases.ParseIssuesReportUseCase
 import comparison.application.usecases.ParseLyricLinesUseCase
 import comparison.application.usecases.SaveLyricChoiceUseCase
+import comparison.application.usecases.ScanMusicLibraryUseCase
 import comparison.domain.models.ActionExecutionRequest
 import comparison.domain.models.ReportIssueItem
 import comparison.domain.models.SaveLyricRequest
 import comparison.domain.ports.AudioMetadataExtractor
+import comparison.infrastructure.io.MusicLibraryScannerImpl
 import comparison.infrastructure.io.SystemFileOpenerImpl
 import comparison.infrastructure.parsers.LyricLineParserImpl
 import comparison.infrastructure.parsers.ReportIssueLocalizer
@@ -46,6 +48,7 @@ class WebReviewRouter(
     private val saveLyricUseCase: SaveLyricChoiceUseCase,
     private val fetchLrcLibUseCase: FetchLrcLibLyricsUseCase,
     private val audioMetadataExtractor: AudioMetadataExtractor,
+    private val scanMusicLibraryUseCase: ScanMusicLibraryUseCase = ScanMusicLibraryUseCase(MusicLibraryScannerImpl()),
     private val openFileLocationUseCase: OpenFileLocationUseCase = OpenFileLocationUseCase(SystemFileOpenerImpl()),
     private val parseLinesUseCase: ParseLyricLinesUseCase = ParseLyricLinesUseCase(LyricLineParserImpl()),
     private val lyricContentCleaner: LyricContentCleaner = LyricContentCleanerImpl(),
@@ -57,7 +60,7 @@ class WebReviewRouter(
     private val auditLogService: AuditLogService = AuditLogServiceImpl(),
 ) : HttpHandler {
 
-    private val cachedItems = mutableMapOf<Int, ReportIssueItem>()
+    private val cachedItems = ConcurrentHashMap<Int, ReportIssueItem>()
     private val activeClients = ConcurrentHashMap<String, Long>()
     private val lastActivityMs = AtomicLong(System.currentTimeMillis())
     private val shutdownScheduler = Executors.newSingleThreadScheduledExecutor { r ->
@@ -91,6 +94,7 @@ class WebReviewRouter(
                 "/" if method == "GET" -> handleIndex(exchange)
                 "/api/reports" if method == "GET" -> handleListReports(exchange)
                 "/api/items" if method == "GET" -> handleGetItems(exchange)
+                "/api/library/tracks" if method == "GET" -> handleGetLibraryTracks(exchange)
                 "/api/track" if method == "GET" -> handleGetTrack(exchange)
                 "/api/audio" if method == "GET" -> handleStreamAudio(exchange)
                 "/api/artwork" if method == "GET" -> handleGetArtwork(exchange)
@@ -279,9 +283,13 @@ class WebReviewRouter(
     }
 
     private fun handleMenuOptions(exchange: HttpExchange) {
-        val options = (0..8).map { index ->
+        val options = (0..9).map { index ->
             mapOf(
-                "id" to index, "title" to Messages.get("menu.option.$index.title"), "hint" to Messages.get("menu.option.$index.hint"), "isComparator" to (index == 8)
+                "id" to index,
+                "title" to Messages.get("menu.option.$index.title"),
+                "hint" to Messages.get("menu.option.$index.hint"),
+                "isComparator" to (index == 8),
+                "isLibraryBrowser" to (index == 9)
             )
         }
         sendJsonResponse(exchange, 200, options)
@@ -516,6 +524,17 @@ class WebReviewRouter(
         sendJsonResponse(exchange, 200, reportFiles)
     }
 
+    private fun toTrackListItemDto(item: ReportIssueItem): Map<String, Any?> = mapOf(
+        "id" to item.id,
+        "fileName" to item.fileName,
+        "audioPath" to item.audioFile?.absolutePath,
+        "lyricPath" to item.lyricFile.absolutePath,
+        "relativePath" to item.relativePath,
+        "hasLyric" to item.hasLyric,
+        "issues" to item.issues,
+        "status" to item.status
+    )
+
     private fun handleGetItems(exchange: HttpExchange) {
         val queryParams = parseQueryParams(exchange)
         val reportPath = queryParams["report"]
@@ -532,13 +551,34 @@ class WebReviewRouter(
         cachedItems.clear()
         items.forEach { cachedItems[it.id] = it }
 
-        val simplifiedItems = items.map {
-            mapOf(
-                "id" to it.id, "fileName" to it.fileName, "issues" to it.issues, "status" to it.status
-            )
+        sendJsonResponse(exchange, 200, items.map(::toTrackListItemDto))
+    }
+
+    private fun handleGetLibraryTracks(exchange: HttpExchange) {
+        val queryParams = parseQueryParams(exchange)
+        val dirPath = queryParams["dir"].orEmpty()
+
+        val scanResult = try {
+            scanMusicLibraryUseCase.execute(dirPath)
+        } catch (e: IllegalArgumentException) {
+            sendJsonResponse(exchange, 400, mapOf("error" to (e.message ?: e.toString())))
+            return
         }
 
-        sendJsonResponse(exchange, 200, simplifiedItems)
+        cachedItems.clear()
+        scanResult.items.forEach { cachedItems[it.id] = it }
+
+        sendJsonResponse(
+            exchange,
+            200,
+            mapOf(
+                "rootPath" to scanResult.rootPath,
+                "totalTracks" to scanResult.totalTracks,
+                "withLyricsCount" to scanResult.withLyricsCount,
+                "withoutLyricsCount" to scanResult.withoutLyricsCount,
+                "items" to scanResult.items.map(::toTrackListItemDto)
+            )
+        )
     }
 
     private fun handleGetTrack(exchange: HttpExchange) {
@@ -608,7 +648,10 @@ class WebReviewRouter(
         }
 
         cachedItems.values.find { it.lyricFile.absolutePath == request.lyricPath }?.let {
-            it.status = if (request.choice.equals("LRCLIB", true)) "SAVED_LRCLIB" else "KEPT_LOCAL"
+            if (result.success) {
+                it.status = if (request.choice.equals("LRCLIB", true)) "SAVED_LRCLIB" else "KEPT_LOCAL"
+                it.hasLyric = it.lyricFile.exists()
+            }
         }
 
         sendJsonResponse(exchange, 200, result)
@@ -646,6 +689,7 @@ class WebReviewRouter(
             if (saveRes.success) {
                 cachedItems.values.find { it.lyricFile.absolutePath == lyricPath }?.let {
                     it.status = "KEPT_LOCAL"
+                    it.hasLyric = true
                 }
             }
             sendJsonResponse(
@@ -680,6 +724,7 @@ class WebReviewRouter(
         )
         if (saveRes.success) {
             item.status = "SAVED_LRCLIB"
+            item.hasLyric = true
         }
 
         return mapOf(

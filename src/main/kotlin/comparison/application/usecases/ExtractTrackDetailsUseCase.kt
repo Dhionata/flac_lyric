@@ -248,7 +248,9 @@ class ExtractTrackDetailsUseCase(
         }
 
         val localRawLyrics = lyricStorage.readText(item.lyricFile)
-        val localLines = parseLinesUseCase.execute(localRawLyrics)
+        val localLines = parseLinesUseCase.execute(localRawLyrics).ifEmpty {
+            if (localRawLyrics.isNotBlank()) parseLinesUseCase.executePlain(localRawLyrics) else emptyList()
+        }
 
         // Build comprehensive search query variants:
         // 1. Artist + Title, 2. Title + Artist, 3. Title only (plus clean title variants)

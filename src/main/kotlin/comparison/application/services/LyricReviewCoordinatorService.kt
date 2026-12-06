@@ -5,15 +5,18 @@ import comparison.application.usecases.FetchLrcLibLyricsUseCase
 import comparison.application.usecases.ParseIssuesReportUseCase
 import comparison.application.usecases.ParseLyricLinesUseCase
 import comparison.application.usecases.SaveLyricChoiceUseCase
+import comparison.application.usecases.ScanMusicLibraryUseCase
 import comparison.domain.ports.AudioMetadataExtractor
 import comparison.domain.ports.LrcLibClient
 import comparison.domain.ports.LyricFileStorage
 import comparison.domain.ports.LyricLineParser
 import comparison.domain.ports.LyricsReportParser
+import comparison.domain.ports.MusicLibraryScanner
 import comparison.domain.ports.WebLyricReviewServer
 import comparison.infrastructure.audio.AudioMetadataExtractorImpl
 import comparison.infrastructure.clients.CompositeLyricsClientImpl
 import comparison.infrastructure.io.LyricFileStorageImpl
+import comparison.infrastructure.io.MusicLibraryScannerImpl
 import comparison.infrastructure.parsers.LyricLineParserImpl
 import comparison.infrastructure.parsers.LyricsReportParserImpl
 import comparison.infrastructure.services.WebActionRunnerService
@@ -35,6 +38,7 @@ class LyricReviewCoordinatorService(
     lrcLibClient: LrcLibClient = CompositeLyricsClientImpl(),
     lyricStorage: LyricFileStorage = LyricFileStorageImpl(),
     lineParser: LyricLineParser = LyricLineParserImpl(),
+    musicLibraryScanner: MusicLibraryScanner = MusicLibraryScannerImpl(),
     private val actionRunner: WebActionRunnerService = WebActionRunnerService(),
     private val logService: LogService = JdkLogService(LyricReviewCoordinatorService::class.java),
     private val onShutdown: (() -> Unit)? = null,
@@ -47,6 +51,7 @@ class LyricReviewCoordinatorService(
         audioMetadataExtractor, lyricStorage, parseLinesUseCase, fetchLrcLibUseCase
     )
     private val saveLyricUseCase = SaveLyricChoiceUseCase(lyricStorage)
+    private val scanMusicLibraryUseCase = ScanMusicLibraryUseCase(musicLibraryScanner)
 
     private val router = WebReviewRouter(
         parseReportUseCase,
@@ -54,6 +59,7 @@ class LyricReviewCoordinatorService(
         saveLyricUseCase,
         fetchLrcLibUseCase,
         audioMetadataExtractor,
+        scanMusicLibraryUseCase = scanMusicLibraryUseCase,
         actionRunner = actionRunner,
         onShutdownRequested = {
             stopReview()

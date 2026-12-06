@@ -316,6 +316,10 @@ class UserInterfaceImpl(
             OptionMenu(
                 Messages.get("menu.option.8.title"),
                 Messages.get("menu.option.8.hint")
+            ),
+            OptionMenu(
+                Messages.get("menu.option.9.title"),
+                Messages.get("menu.option.9.hint")
             )
         )
 

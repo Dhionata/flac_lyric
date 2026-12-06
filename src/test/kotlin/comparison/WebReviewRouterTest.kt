@@ -115,12 +115,12 @@ class WebReviewRouterTest {
     }
 
     @Test
-    fun `test all 9 menu options have non-empty titles and hints across EN, PT-BR and ES`() {
+    fun `test all 10 menu options have non-empty titles and hints across EN, PT-BR and ES`() {
         val originalLocale = Messages.getLocale()
         try {
             for (locale in listOf(Locale.ENGLISH, Locale.forLanguageTag("pt-BR"), Locale.forLanguageTag("es"))) {
                 Messages.setLocale(locale)
-                for (i in 0..8) {
+                for (i in 0..9) {
                     val title = Messages.get("menu.option.$i.title")
                     val hint = Messages.get("menu.option.$i.hint")
                     Assertions.assertTrue(title.isNotBlank(), "Title for menu option $i in $locale should not be blank")
@@ -349,6 +349,113 @@ class WebReviewRouterTest {
         } finally {
             server.stop()
             Messages.setLocale(originalLocale)
+        }
+    }
+
+    @Test
+    fun `test library tracks endpoint lists all songs regardless of lyric presence and supports track inspection and saving`(
+        @org.junit.jupiter.api.io.TempDir tempDir: java.io.File
+    ) {
+        val albumDir = java.io.File(tempDir, "Coldplay/Parachutes").apply { mkdirs() }
+        val flacWithLrc = services.EmbeddedLyricsHelperTest.createMinimalFlac(
+            java.io.File(albumDir, "Coldplay - Shiver.flac")
+        )
+        val existingLrc = java.io.File(albumDir, "Coldplay - Shiver.lrc").apply {
+            writeText("[00:10.00] So I look in your direction", StandardCharsets.UTF_8)
+        }
+        val flacWithoutLrc = services.EmbeddedLyricsHelperTest.createMinimalFlac(
+            java.io.File(albumDir, "Coldplay - Yellow.flac")
+        )
+        val expectedNewLrc = java.io.File(albumDir, "Coldplay - Yellow.lrc")
+
+        val router = createTestRouter(graceMs = 5000L) {}
+        val server = comparison.infrastructure.web.WebLyricReviewServerImpl(router)
+        val port = server.start(0)
+        val gson = com.google.gson.Gson()
+        try {
+            // 1. Missing/invalid directory returns 400
+            val invalidConn = (java.net.URI.create("http://localhost:$port/api/library/tracks?dir=" + URLEncoder.encode(java.io.File(tempDir, "missing").absolutePath, StandardCharsets.UTF_8.name())).toURL()
+                .openConnection() as java.net.HttpURLConnection)
+            assertEquals(400, invalidConn.responseCode)
+            invalidConn.disconnect()
+
+            // 2. Valid directory returns BOTH tracks (with and without .lrc)
+            val encodedDir = URLEncoder.encode(tempDir.absolutePath, StandardCharsets.UTF_8.name())
+            val listConn = (java.net.URI.create("http://localhost:$port/api/library/tracks?dir=$encodedDir").toURL()
+                .openConnection() as java.net.HttpURLConnection)
+            assertEquals(200, listConn.responseCode)
+            val listBody = listConn.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
+            listConn.disconnect()
+
+            val listJson = gson.fromJson(listBody, Map::class.java)
+            assertEquals(2.0, listJson["totalTracks"])
+            assertEquals(1.0, listJson["withLyricsCount"])
+            assertEquals(1.0, listJson["withoutLyricsCount"])
+
+            @Suppress("UNCHECKED_CAST")
+            val items = listJson["items"] as List<Map<String, Any?>>
+            assertEquals(2, items.size)
+            assertEquals(flacWithLrc.name, items[0]["fileName"])
+            assertEquals(true, items[0]["hasLyric"])
+            assertEquals(flacWithoutLrc.name, items[1]["fileName"])
+            assertEquals(false, items[1]["hasLyric"])
+
+            // 3. Inspect track WITH existing .lrc -> local lyrics loaded
+            val track1Conn = (java.net.URI.create("http://localhost:$port/api/track?id=1").toURL()
+                .openConnection() as java.net.HttpURLConnection)
+            assertEquals(200, track1Conn.responseCode)
+            val track1Body = track1Conn.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
+            track1Conn.disconnect()
+            Assertions.assertTrue(track1Body.contains("So I look in your direction"), "Expected existing local lyric in /api/track?id=1: $track1Body")
+
+            // 4. Inspect track WITHOUT .lrc -> empty local lines, ready for search/edit/save
+            val track2Conn = (java.net.URI.create("http://localhost:$port/api/track?id=2").toURL()
+                .openConnection() as java.net.HttpURLConnection)
+            assertEquals(200, track2Conn.responseCode)
+            val track2Body = track2Conn.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
+            track2Conn.disconnect()
+            Assertions.assertTrue(track2Body.contains("\"localLines\":[]"), "Expected empty localLines for song without .lrc: $track2Body")
+
+            // 5. Save edited lyric for song WITH existing .lrc
+            val saveExistingConn = (java.net.URI.create("http://localhost:$port/api/save").toURL()
+                .openConnection() as java.net.HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+            }
+            val editPayload = gson.toJson(
+                mapOf(
+                    "lyricPath" to existingLrc.absolutePath,
+                    "choice" to "LOCAL",
+                    "customLrcContent" to "[00:10.00] Edited verse line"
+                )
+            )
+            saveExistingConn.outputStream.use { it.write(editPayload.toByteArray(StandardCharsets.UTF_8)) }
+            assertEquals(200, saveExistingConn.responseCode)
+            saveExistingConn.disconnect()
+            assertEquals("[00:10.00] Edited verse line", existingLrc.readText(StandardCharsets.UTF_8))
+
+            // 6. Save new lyric for song WITHOUT .lrc
+            val saveNewConn = (java.net.URI.create("http://localhost:$port/api/save").toURL()
+                .openConnection() as java.net.HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+            }
+            val newPayload = gson.toJson(
+                mapOf(
+                    "lyricPath" to expectedNewLrc.absolutePath,
+                    "choice" to "LRCLIB",
+                    "customLrcContent" to "[00:35.00] Look at the stars"
+                )
+            )
+            saveNewConn.outputStream.use { it.write(newPayload.toByteArray(StandardCharsets.UTF_8)) }
+            assertEquals(200, saveNewConn.responseCode)
+            saveNewConn.disconnect()
+            Assertions.assertTrue(expectedNewLrc.exists(), "Expected new .lrc file to be created")
+            assertEquals("[00:35.00] Look at the stars", expectedNewLrc.readText(StandardCharsets.UTF_8))
+        } finally {
+            server.stop()
         }
     }
 }

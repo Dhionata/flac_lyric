@@ -2018,6 +2018,165 @@
             color: #334155;
         }
 
+        /* Library Mode (All Songs) Styles */
+        .btn-library-source {
+            padding: 5px 10px;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+        }
+
+        .btn-library-source.active-library {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(14, 165, 233, 0.22));
+            border-color: rgba(52, 211, 153, 0.7);
+            color: #6ee7b7;
+            font-weight: 700;
+        }
+
+        [data-theme="light"] .btn-library-source.active-library {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(14, 165, 233, 0.14));
+            border-color: #059669;
+            color: #047857;
+        }
+
+        .library-mode-bar {
+            margin-bottom: 8px;
+            padding: 7px 9px;
+            background: rgba(16, 185, 129, 0.08);
+            border: 1px solid rgba(52, 211, 153, 0.32);
+            border-radius: 7px;
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        [data-theme="light"] .library-mode-bar {
+            background: rgba(16, 185, 129, 0.09);
+            border-color: rgba(5, 150, 105, 0.35);
+        }
+
+        .library-mode-bar-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .library-mode-folder-name {
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: #6ee7b7;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+            min-width: 0;
+        }
+
+        [data-theme="light"] .library-mode-folder-name {
+            color: #047857;
+        }
+
+        .library-mode-bar-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .library-mode-bar-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 5px;
+            padding: 3px 7px;
+            font-size: 0.68rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .library-mode-bar-btn:hover {
+            background: rgba(56, 189, 248, 0.16);
+            border-color: rgba(56, 189, 248, 0.5);
+        }
+
+        .library-lyric-filter-tabs {
+            display: none;
+            gap: 4px;
+            margin-top: 6px;
+        }
+
+        .track-lyric-badge {
+            font-size: 0.62rem;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 999px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .track-lyric-badge.has-lyric {
+            background: rgba(16, 185, 129, 0.16);
+            color: #34d399;
+            border: 1px solid rgba(52, 211, 153, 0.35);
+        }
+
+        .track-lyric-badge.no-lyric {
+            background: rgba(245, 158, 11, 0.16);
+            color: #fbbf24;
+            border: 1px solid rgba(251, 191, 36, 0.35);
+        }
+
+        [data-theme="light"] .track-lyric-badge.has-lyric {
+            background: rgba(16, 185, 129, 0.14);
+            color: #047857;
+            border-color: rgba(5, 150, 105, 0.35);
+        }
+
+        [data-theme="light"] .track-lyric-badge.no-lyric {
+            background: rgba(245, 158, 11, 0.16);
+            color: #b45309;
+            border-color: rgba(217, 119, 6, 0.35);
+        }
+
+        .track-item-folder {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 2px;
+        }
+
+        .track-load-more-item {
+            list-style: none;
+            padding: 10px 12px;
+            text-align: center;
+        }
+
+        .track-load-more-btn {
+            width: 100%;
+            padding: 7px 10px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            border-radius: 6px;
+            border: 1px dashed var(--border-color);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+
+        .track-load-more-btn:hover {
+            background: rgba(56, 189, 248, 0.14);
+            border-color: rgba(56, 189, 248, 0.5);
+            color: var(--text-primary);
+        }
+
         /* Issue Tag Filters in FAIXAS Sidebar */
         .issue-tag-filters-box {
             margin-top: 8px;
@@ -2988,6 +3147,10 @@
 
     <div class="header-right">
         <button class="btn-secondary" data-i18n="web.header.toggle_sidebar" id="btnToggleSidebar" style="padding: 5px 10px;">☰ Faixas</button>
+        <button class="btn-secondary btn-library-source" data-i18n="web.header.open_library_btn" data-i18n-title="web.header.open_library_title" id="btnOpenLibraryModal"
+                onclick="openLibraryBrowserModal()" title="Abrir uma pasta de músicas para verificar, buscar e editar letras de TODAS as músicas (com ou sem .lrc)" type="button">
+            📚 Todas as Músicas
+        </button>
         <select class="report-select" data-i18n-title="web.header.report_select_title" id="reportSelect" title="Selecionar arquivo de relatório"></select>
         <select class="report-select" data-i18n-title="web.header.locale_select_title" id="localeSelect" style="max-width: 185px;"
                 title="Idioma da interface e dos logs"></select>
@@ -3026,6 +3189,17 @@
     <!-- Sidebar: Lista de Músicas Problemáticas -->
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
+            <div class="library-mode-bar" id="libraryModeBar">
+                <div class="library-mode-bar-top">
+                    <span class="library-mode-folder-name" id="libraryModeFolderLabel" title="">📚 Biblioteca</span>
+                    <div class="library-mode-bar-actions">
+                        <button class="library-mode-bar-btn" data-i18n-title="web.library.bar.refresh_title" id="btnRefreshLibrary" onclick="refreshCurrentLibrary()"
+                                title="Reescanear esta pasta" type="button">🔄</button>
+                        <button class="library-mode-bar-btn" data-i18n="web.library.bar.change_folder_btn" id="btnChangeLibraryFolder" onclick="openLibraryBrowserModal()"
+                                type="button">📂 Trocar Pasta</button>
+                    </div>
+                </div>
+            </div>
             <input class="search-input" data-i18n-placeholder="web.sidebar.search_placeholder" id="trackSearchInput" placeholder="🔍 Filtrar música ou artista..." type="text">
             <div class="filter-tabs">
                 <button class="filter-btn active" data-filter="ALL" data-i18n-arg0="0" data-i18n-html="web.sidebar.filter_all_html" data-i18n-preserve-id="countAll">Todos
@@ -3037,6 +3211,14 @@
                 <button class="filter-btn" data-filter="RESOLVED" data-i18n-arg0="0" data-i18n-html="web.sidebar.filter_resolved_html" data-i18n-preserve-id="countResolved">
                     Resolvidos (<span id="countResolved">0</span>)
                 </button>
+            </div>
+            <div class="filter-tabs library-lyric-filter-tabs" id="libraryLyricFilterBar">
+                <button class="filter-btn active" data-i18n-arg0="0" data-i18n-html="web.library.filter.all_html" data-i18n-preserve-id="countLibAll" data-lyric-filter="ALL"
+                        type="button">Todas (<span id="countLibAll">0</span>)</button>
+                <button class="filter-btn" data-i18n-arg0="0" data-i18n-html="web.library.filter.with_lyric_html" data-i18n-preserve-id="countLibWith" data-lyric-filter="WITH_LYRIC"
+                        type="button">✅ Com .lrc (<span id="countLibWith">0</span>)</button>
+                <button class="filter-btn" data-i18n-arg0="0" data-i18n-html="web.library.filter.without_lyric_html" data-i18n-preserve-id="countLibWithout"
+                        data-lyric-filter="WITHOUT_LYRIC" type="button">⚠️ Sem .lrc (<span id="countLibWithout">0</span>)</button>
             </div>
             <!-- Filtro por Tags de Problema (Adicionável/Removível a qualquer momento) -->
             <div class="issue-tag-filters-box" id="issueTagFiltersBox" style="display: none;">
@@ -4117,6 +4299,50 @@
     </div>
 </div>
 
+<!-- =========================================================================
+     MODAL: EXPLORAR TODAS AS MÚSICAS (BIBLIOTECA COMPLETA SEM FILTRO)
+     ========================================================================= -->
+<div class="modal-backdrop" id="libraryBrowserModal" style="display: none;">
+    <div class="modal-card">
+        <div class="modal-header">
+            <div class="modal-title-group">
+                <span class="modal-action-icon">📚</span>
+                <div>
+                    <h2 data-i18n="web.library.modal.title">Explorar Todas as Músicas (Biblioteca Completa)</h2>
+                    <div class="modal-action-subtitle" data-i18n="web.library.modal.subtitle">Sem filtro • Inclui músicas com e sem .lrc</div>
+                </div>
+            </div>
+            <button class="btn-close-modal" data-i18n-title="web.action.close_title" id="libraryModalCloseBtn" onclick="closeLibraryBrowserModal()" title="Fechar" type="button">✕</button>
+        </div>
+
+        <div class="modal-body">
+            <p class="modal-desc" data-i18n="web.library.modal.desc">
+                Selecione uma pasta de músicas para carregar TODAS as faixas diretamente no Comparador, sem filtrar por presença de .lrc ou erros de sincronia.
+            </p>
+            <div class="form-group">
+                <label class="form-label" for="libraryDirInput">
+                    <span data-i18n="web.library.modal.folder_label">Pasta da Biblioteca de Músicas</span> <span class="text-danger">*</span>
+                </label>
+                <div class="input-with-action">
+                    <input class="form-input" data-i18n-placeholder="action.placeholder.music_dir" id="libraryDirInput" placeholder="Ex: C:\Musicas" type="text">
+                    <button class="btn-browse" data-i18n="web.action.browse_btn" id="btnBrowseLibraryDir" type="button">📁 Procurar...</button>
+                </div>
+                <div class="quick-paths-row">
+                    <button class="btn-chip-path" onclick="setInputValue('libraryDirInput', 'C:\\Users\\xiyun\\Music')" type="button">C:\Users\xiyun\Music</button>
+                    <button class="btn-chip-path" data-i18n="web.action.current_folder_btn" onclick="setInputValue('libraryDirInput', '.')" type="button">Pasta Atual (.)</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-footer">
+            <button class="btn-secondary" data-i18n="web.action.cancel" onclick="closeLibraryBrowserModal()" type="button">Cancelar</button>
+            <button class="btn-action btn-primary" data-i18n="web.library.modal.load_btn" id="btnConfirmLoadLibrary" onclick="confirmLoadLibraryFromModal()" type="button">
+                📚 Carregar Todas as Músicas
+            </button>
+        </div>
+    </div>
+</div>
+
 <div data-i18n="web.toast.default" id="toast">Operação realizada com sucesso!</div>
 
 <script>
@@ -4783,11 +5009,16 @@
 
     function renderMenuCards(options) {
         optionsGrid.innerHTML = '';
-        const icons = ['📁', '🔍', '⏳', '🧹', '📦', '🏷️', '📊', '🛡️', '⚡'];
+        const icons = ['📁', '🔍', '⏳', '🧹', '📦', '🏷️', '📊', '🛡️', '⚡', '📚'];
 
         options.forEach(opt => {
+            const isHighlighted = Boolean(opt.isComparator || opt.isLibraryBrowser);
             const card = document.createElement('div');
-            card.className = 'option-card' + (opt.isComparator ? ' highlight' : '');
+            card.className = 'option-card' + (isHighlighted ? ' highlight' : '');
+
+            const footerLabel = opt.isLibraryBrowser
+                ? t('web.menu.card.open_library')
+                : (opt.isComparator ? t('web.menu.card.open_comparator') : t('web.menu.card.configure_run'));
 
             card.innerHTML = `
           <div class="option-card-header">
@@ -4799,13 +5030,15 @@
           </div>
           <div class="option-card-hint">${opt.hint}</div>
           <div class="option-card-footer">
-            <span>${escapeHtml(opt.isComparator ? t('web.menu.card.open_comparator') : t('web.menu.card.configure_run'))}</span>
+            <span>${escapeHtml(footerLabel)}</span>
             <span>➔</span>
           </div>
         `;
 
             card.addEventListener('click', () => {
-                if (opt.isComparator) {
+                if (opt.isLibraryBrowser) {
+                    openLibraryBrowserModal();
+                } else if (opt.isComparator) {
                     switchView('comparator');
                 } else {
                     openActionModal(opt.id);
@@ -4814,6 +5047,217 @@
 
             optionsGrid.appendChild(card);
         });
+    }
+
+    // =========================================================================
+    // FULL LIBRARY BROWSER (ALL SONGS WITHOUT LYRIC FILTER)
+    // =========================================================================
+    const libraryBrowserModal = document.getElementById('libraryBrowserModal');
+    const libraryDirInput = document.getElementById('libraryDirInput');
+    const btnBrowseLibraryDir = document.getElementById('btnBrowseLibraryDir');
+    const btnConfirmLoadLibrary = document.getElementById('btnConfirmLoadLibrary');
+    const btnOpenLibraryModal = document.getElementById('btnOpenLibraryModal');
+    const libraryModeBar = document.getElementById('libraryModeBar');
+    const libraryModeFolderLabel = document.getElementById('libraryModeFolderLabel');
+    const libraryLyricFilterBar = document.getElementById('libraryLyricFilterBar');
+
+    let comparatorSourceMode = 'REPORT';
+    let currentLibraryDir = '';
+    let activeLyricPresenceFilter = 'ALL';
+    const TRACK_RENDER_BATCH_SIZE = 200;
+    let renderedTrackCount = TRACK_RENDER_BATCH_SIZE;
+    let filteredTrackIndices = [];
+    let trackSearchDebounceTimer = null;
+
+    function extractFolderDisplayName(fullPath) {
+        if (!fullPath) return '';
+        const cleaned = String(fullPath).replace(/[\\/]+$/, '');
+        const parts = cleaned.split(/[\\/]/).filter(Boolean);
+        return parts.length > 0 ? parts[parts.length - 1] : cleaned;
+    }
+
+    function syncReportSelectLibraryOption(folderPath) {
+        if (!reportSelect) return;
+        let libOpt = reportSelect.querySelector('option[value="__LIBRARY__"]');
+        if (folderPath) {
+            const folderName = extractFolderDisplayName(folderPath);
+            if (!libOpt) {
+                libOpt = document.createElement('option');
+                libOpt.value = '__LIBRARY__';
+                reportSelect.prepend(libOpt);
+            }
+            libOpt.textContent = t('web.header.library_option_label', folderName);
+            reportSelect.value = '__LIBRARY__';
+        } else if (libOpt) {
+            libOpt.remove();
+        }
+    }
+
+    function updateLibraryModeUI() {
+        const isLib = comparatorSourceMode === 'LIBRARY';
+        if (btnOpenLibraryModal) {
+            btnOpenLibraryModal.classList.toggle('active-library', isLib);
+        }
+        if (libraryModeBar) {
+            libraryModeBar.style.display = isLib ? 'flex' : 'none';
+        }
+        if (libraryLyricFilterBar) {
+            libraryLyricFilterBar.style.display = isLib ? 'flex' : 'none';
+        }
+        if (isLib && libraryModeFolderLabel) {
+            const folderName = extractFolderDisplayName(currentLibraryDir);
+            libraryModeFolderLabel.textContent = `${t('web.library.bar.folder_label')} ${folderName}`;
+            libraryModeFolderLabel.title = currentLibraryDir;
+        }
+        if (isLib) {
+            syncReportSelectLibraryOption(currentLibraryDir);
+        } else {
+            syncReportSelectLibraryOption('');
+        }
+    }
+
+    function openLibraryBrowserModal() {
+        if (!libraryBrowserModal) return;
+        const savedDir = currentLibraryDir
+            || localStorage.getItem('last_path_libraryDir')
+            || localStorage.getItem('last_path_musicDir')
+            || 'C:\\Users\\xiyun\\Music';
+        if (libraryDirInput) {
+            libraryDirInput.value = savedDir;
+        }
+        if (btnConfirmLoadLibrary) {
+            btnConfirmLoadLibrary.disabled = false;
+            btnConfirmLoadLibrary.textContent = t('web.library.modal.load_btn');
+        }
+        libraryBrowserModal.style.display = 'flex';
+        if (libraryDirInput) {
+            setTimeout(() => libraryDirInput.focus(), 40);
+        }
+    }
+
+    function closeLibraryBrowserModal() {
+        if (libraryBrowserModal) {
+            libraryBrowserModal.style.display = 'none';
+        }
+    }
+
+    if (libraryBrowserModal) {
+        libraryBrowserModal.addEventListener('click', (e) => {
+            if (e.target === libraryBrowserModal) {
+                closeLibraryBrowserModal();
+            }
+        });
+    }
+
+    if (btnBrowseLibraryDir) {
+        btnBrowseLibraryDir.addEventListener('click', () => {
+            browseFolder('libraryDirInput', t('web.library.modal.folder_label'));
+        });
+    }
+
+    if (libraryDirInput) {
+        libraryDirInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                confirmLoadLibraryFromModal();
+            }
+        });
+    }
+
+    function confirmLoadLibraryFromModal() {
+        const dirPath = libraryDirInput?.value?.trim() || '';
+        if (!dirPath) {
+            showToast(t('web.library.modal.required_folder_toast'));
+            libraryDirInput?.focus();
+            return;
+        }
+        loadLibraryTracks(dirPath, false);
+    }
+
+    function refreshCurrentLibrary() {
+        if (comparatorSourceMode === 'LIBRARY' && currentLibraryDir) {
+            loadLibraryTracks(currentLibraryDir, false);
+        }
+    }
+
+    async function loadLibraryTracks(dirPath, forceSkipUnsavedCheck = false) {
+        if (!forceSkipUnsavedCheck && currentIndex >= 0 && typeof hasUnsavedChanges === 'function' && hasUnsavedChanges()) {
+            requestUnsavedChangesConfirmation(() => {
+                loadLibraryTracks(dirPath, true);
+            });
+            return;
+        }
+
+        if (btnConfirmLoadLibrary) {
+            btnConfirmLoadLibrary.disabled = true;
+            btnConfirmLoadLibrary.textContent = t('web.library.modal.loading_btn');
+        }
+        headerProgress.textContent = t('web.header.status.loading_list');
+
+        try {
+            const res = await fetch('/api/library/tracks?dir=' + encodeURIComponent(dirPath));
+            const data = await res.json();
+            if (!res.ok || data.error) {
+                headerProgress.textContent = t('web.header.status.error');
+                showToast(t('web.library.modal.load_error_toast', data.error || res.status));
+                if (btnConfirmLoadLibrary) {
+                    btnConfirmLoadLibrary.disabled = false;
+                    btnConfirmLoadLibrary.textContent = t('web.library.modal.load_btn');
+                }
+                return;
+            }
+
+            closeLibraryBrowserModal();
+            resetTrackCleanBaseline();
+
+            activeTrackRequestId++;
+            if (activeTrackAbortController) {
+                try {
+                    activeTrackAbortController.abort();
+                } catch (_e) {
+                }
+                activeTrackAbortController = null;
+            }
+
+            const resolvedRoot = data.rootPath || dirPath;
+            localStorage.setItem('last_path_libraryDir', resolvedRoot);
+            localStorage.setItem('last_path_musicDir', resolvedRoot);
+
+            comparatorSourceMode = 'LIBRARY';
+            currentLibraryDir = resolvedRoot;
+            currentLoadedReportPath = '__LIBRARY__';
+            currentItems = Array.isArray(data.items) ? data.items : [];
+            currentIndex = -1;
+            activeIssueTagFilters.clear();
+            activeLyricPresenceFilter = 'ALL';
+            document.querySelectorAll('.filter-btn[data-lyric-filter]').forEach(b => {
+                b.classList.toggle('active', b.dataset.lyricFilter === 'ALL');
+            });
+
+            updateLibraryModeUI();
+            updateFilterCounts();
+            renderIssueTagFilterChips();
+            renderedTrackCount = TRACK_RENDER_BATCH_SIZE;
+            renderTrackList();
+            switchView('comparator', true);
+
+            headerProgress.textContent = t('web.header.status.library_tracks', currentItems.length);
+            if (currentItems.length > 0) {
+                showToast(t('web.library.modal.loaded_toast', data.totalTracks ?? currentItems.length, data.withLyricsCount ?? 0, data.withoutLyricsCount ?? 0));
+                await selectTrack(0, viewComparator.classList.contains('active'), true);
+            } else {
+                showToast(t('web.library.modal.empty_toast'));
+                clearViewer();
+            }
+        } catch (err) {
+            headerProgress.textContent = t('web.header.status.error');
+            showToast(t('web.library.modal.load_error_toast', String(err)));
+        } finally {
+            if (btnConfirmLoadLibrary) {
+                btnConfirmLoadLibrary.disabled = false;
+                btnConfirmLoadLibrary.textContent = t('web.library.modal.load_btn');
+            }
+        }
     }
 
     // =========================================================================
@@ -4939,9 +5383,21 @@
         if (activeFilter === 'PENDING' && !isPending) return false;
         if (activeFilter === 'RESOLVED' && isPending) return false;
 
+        if (comparatorSourceMode === 'LIBRARY') {
+            const hasLrc = Boolean(item.hasLyric);
+            if (activeLyricPresenceFilter === 'WITH_LYRIC' && !hasLrc) return false;
+            if (activeLyricPresenceFilter === 'WITHOUT_LYRIC' && hasLrc) return false;
+        }
+
         const filterText = trackSearchInput.value.toLowerCase().trim();
-        if (filterText && !item.fileName.toLowerCase().includes(filterText)) {
-            return false;
+        if (filterText) {
+            const haystack = `${item.fileName || ''} ${item.relativePath || ''}`.toLowerCase();
+            const terms = filterText.split(/\s+/).filter(Boolean);
+            for (let i = 0; i < terms.length; i++) {
+                if (!haystack.includes(terms[i])) {
+                    return false;
+                }
+            }
         }
 
         if (activeIssueTagFilters.size > 0) {
@@ -4983,6 +5439,10 @@
 
     reportSelect.addEventListener('change', () => {
         const nextReportPath = reportSelect.value;
+        if (nextReportPath === '__LIBRARY__') {
+            openLibraryBrowserModal();
+            return;
+        }
         if (typeof hasUnsavedChanges === 'function' && hasUnsavedChanges()) {
             reportSelect.value = currentLoadedReportPath;
             requestUnsavedChangesConfirmation(() => {
@@ -5001,7 +5461,13 @@
             });
             return;
         }
+        comparatorSourceMode = 'REPORT';
+        currentLibraryDir = '';
+        activeLyricPresenceFilter = 'ALL';
+        updateLibraryModeUI();
+
         currentLoadedReportPath = reportPath || '';
+        currentIndex = -1;
         resetTrackCleanBaseline();
 
         // Cancel any in-flight track request from previous report/track
@@ -5021,6 +5487,7 @@
             activeIssueTagFilters.clear();
             updateFilterCounts();
             renderIssueTagFilterChips();
+            renderedTrackCount = TRACK_RENDER_BATCH_SIZE;
             renderTrackList();
             headerProgress.textContent = t('web.header.status.tracks_to_review', currentItems.length);
 
@@ -5046,24 +5513,47 @@
         if (elAll) elAll.textContent = allCount;
         if (elPending) elPending.textContent = pendingCount;
         if (elResolved) elResolved.textContent = resolvedCount;
+
+        if (comparatorSourceMode === 'LIBRARY') {
+            const withLyricCount = currentItems.filter(i => Boolean(i.hasLyric)).length;
+            const withoutLyricCount = allCount - withLyricCount;
+            const elLibAll = document.getElementById('countLibAll');
+            const elLibWith = document.getElementById('countLibWith');
+            const elLibWithout = document.getElementById('countLibWithout');
+            if (elLibAll) elLibAll.textContent = allCount;
+            if (elLibWith) elLibWith.textContent = withLyricCount;
+            if (elLibWithout) elLibWithout.textContent = withoutLyricCount;
+        }
     }
 
-    function renderTrackList() {
-        trackList.innerHTML = '';
+    function createTrackListItemElement(item, index) {
+        const li = document.createElement('li');
+        li.className = 'track-item' + (index === currentIndex ? ' active' : '');
+        li.dataset.trackIndex = String(index);
 
-        currentItems.forEach((item, index) => {
-            if (!itemMatchesActiveFilters(item)) return;
+        let statusBadge = '';
+        if (item.status === 'KEPT_LOCAL') {
+            statusBadge = `<span class="badge badge-success" style="font-size:0.65rem;">${escapeHtml(t('web.sidebar.status_local'))}</span>`;
+        } else if (item.status === 'SAVED_LRCLIB') {
+            statusBadge = `<span class="badge badge-info" style="font-size:0.65rem;">${escapeHtml(t('web.sidebar.status_online'))}</span>`;
+        }
 
-            const li = document.createElement('li');
-            li.className = 'track-item' + (index === currentIndex ? ' active' : '');
+        let lyricBadge = '';
+        if (comparatorSourceMode === 'LIBRARY') {
+            lyricBadge = item.hasLyric
+                ? `<span class="track-lyric-badge has-lyric">${escapeHtml(t('web.library.badge.has_lyric'))}</span>`
+                : `<span class="track-lyric-badge no-lyric">${escapeHtml(t('web.library.badge.no_lyric'))}</span>`;
+        }
 
-            let statusBadge = '';
-            if (item.status === 'KEPT_LOCAL') {
-                statusBadge = `<span class="badge badge-success" style="font-size:0.65rem;">${escapeHtml(t('web.sidebar.status_local'))}</span>`;
-            } else if (item.status === 'SAVED_LRCLIB') {
-                statusBadge = `<span class="badge badge-info" style="font-size:0.65rem;">${escapeHtml(t('web.sidebar.status_online'))}</span>`;
+        let subContentHtml = '';
+        if (comparatorSourceMode === 'LIBRARY') {
+            const rel = item.relativePath || '';
+            const lastSlash = rel.lastIndexOf('/');
+            const folderPart = lastSlash > 0 ? rel.slice(0, lastSlash) : '';
+            if (folderPart) {
+                subContentHtml = `<div class="track-item-folder" title="${escapeHtml(folderPart)}">📁 ${escapeHtml(folderPart)}</div>`;
             }
-
+        } else {
             const issuesHtml = (item.issues || []).map(iss => {
                 const m = String(iss || '').match(/^\[([A-Z0-9_]+)\]:?\s*(.*)$/i);
                 if (m && m[1]) {
@@ -5074,19 +5564,23 @@
                 }
                 return `<span>• ${escapeHtml(String(iss || ''))}</span>`;
             }).join('');
+            subContentHtml = `<div class="track-item-issues">${issuesHtml}</div>`;
+        }
 
-            li.innerHTML = `
+        li.innerHTML = `
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
-            <div class="track-item-title" title="${escapeHtml(item.fileName)}">
+            <div class="track-item-title" title="${escapeHtml(item.relativePath || item.fileName)}">
               ${item.id}. ${escapeHtml(item.fileName)}
             </div>
-            ${statusBadge}
+            <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
+              ${lyricBadge}
+              ${statusBadge}
+            </div>
           </div>
-          <div class="track-item-issues">
-            ${issuesHtml}
-          </div>
+          ${subContentHtml}
         `;
 
+        if (comparatorSourceMode !== 'LIBRARY') {
             li.querySelectorAll('.track-issue-tag-badge').forEach(badge => {
                 badge.addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -5094,23 +5588,133 @@
                     if (tagCode) toggleIssueTagFilter(tagCode);
                 });
             });
+        }
 
-            li.addEventListener('click', () => selectTrack(index, true));
-            trackList.appendChild(li);
-        });
+        li.addEventListener('click', () => selectTrack(index, true));
+        return li;
     }
 
-    // Filter Buttons
-    document.querySelectorAll('.filter-btn').forEach(btn => {
+    function appendTrackLoadMoreRow(remainingCount) {
+        const existing = trackList.querySelector('.track-load-more-item');
+        if (existing) existing.remove();
+        if (remainingCount <= 0) return;
+
+        const li = document.createElement('li');
+        li.className = 'track-load-more-item';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'track-load-more-btn';
+        btn.textContent = t('web.sidebar.load_more_btn', remainingCount);
+        btn.addEventListener('click', () => loadMoreRenderedTracks());
+        li.appendChild(btn);
+        trackList.appendChild(li);
+    }
+
+    function loadMoreRenderedTracks(minCount = 0) {
+        const alreadyRendered = trackList.querySelectorAll('li.track-item').length;
+        if (alreadyRendered >= filteredTrackIndices.length) return;
+
+        const targetCount = Math.min(
+            filteredTrackIndices.length,
+            Math.max(alreadyRendered + TRACK_RENDER_BATCH_SIZE, minCount)
+        );
+        renderedTrackCount = targetCount;
+
+        const existingMore = trackList.querySelector('.track-load-more-item');
+        if (existingMore) existingMore.remove();
+
+        const frag = document.createDocumentFragment();
+        for (let i = alreadyRendered; i < targetCount; i++) {
+            const idx = filteredTrackIndices[i];
+            frag.appendChild(createTrackListItemElement(currentItems[idx], idx));
+        }
+        trackList.appendChild(frag);
+        appendTrackLoadMoreRow(filteredTrackIndices.length - targetCount);
+    }
+
+    function updateActiveTrackHighlight(prevIndex, nextIndex) {
+        if (prevIndex >= 0) {
+            const prevEl = trackList.querySelector(`li.track-item[data-track-index="${prevIndex}"]`);
+            if (prevEl) prevEl.classList.remove('active');
+        }
+        if (nextIndex >= 0) {
+            let nextEl = trackList.querySelector(`li.track-item[data-track-index="${nextIndex}"]`);
+            if (!nextEl) {
+                const posInFiltered = filteredTrackIndices.indexOf(nextIndex);
+                if (posInFiltered >= 0) {
+                    loadMoreRenderedTracks(posInFiltered + 20);
+                    nextEl = trackList.querySelector(`li.track-item[data-track-index="${nextIndex}"]`);
+                }
+            }
+            if (nextEl) {
+                nextEl.classList.add('active');
+                nextEl.scrollIntoView({block: 'nearest'});
+            }
+        }
+    }
+
+    function renderTrackList() {
+        trackList.innerHTML = '';
+        filteredTrackIndices = [];
+        for (let i = 0; i < currentItems.length; i++) {
+            if (itemMatchesActiveFilters(currentItems[i])) {
+                filteredTrackIndices.push(i);
+            }
+        }
+
+        const activePos = currentIndex >= 0 ? filteredTrackIndices.indexOf(currentIndex) : -1;
+        const limit = Math.min(
+            filteredTrackIndices.length,
+            Math.max(renderedTrackCount, activePos >= 0 ? activePos + 20 : TRACK_RENDER_BATCH_SIZE)
+        );
+        renderedTrackCount = limit;
+
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < limit; i++) {
+            const idx = filteredTrackIndices[i];
+            frag.appendChild(createTrackListItemElement(currentItems[idx], idx));
+        }
+        trackList.appendChild(frag);
+        appendTrackLoadMoreRow(filteredTrackIndices.length - limit);
+    }
+
+    trackList.addEventListener('scroll', () => {
+        if (trackList.scrollTop + trackList.clientHeight >= trackList.scrollHeight - 160) {
+            loadMoreRenderedTracks();
+        }
+    });
+
+    // Status Filter Buttons
+    document.querySelectorAll('.filter-btn[data-filter]').forEach(btn => {
         btn.addEventListener('click', () => {
-            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.filter-btn[data-filter]').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             activeFilter = btn.dataset.filter;
+            renderedTrackCount = TRACK_RENDER_BATCH_SIZE;
             renderTrackList();
         });
     });
 
-    trackSearchInput.addEventListener('input', () => renderTrackList());
+    // Library Lyric Presence Filter Buttons (All / Has .lrc / No .lrc)
+    document.querySelectorAll('.filter-btn[data-lyric-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.filter-btn[data-lyric-filter]').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            activeLyricPresenceFilter = btn.dataset.lyricFilter || 'ALL';
+            renderedTrackCount = TRACK_RENDER_BATCH_SIZE;
+            renderTrackList();
+        });
+    });
+
+    trackSearchInput.addEventListener('input', () => {
+        if (trackSearchDebounceTimer) {
+            clearTimeout(trackSearchDebounceTimer);
+        }
+        trackSearchDebounceTimer = setTimeout(() => {
+            renderedTrackCount = TRACK_RENDER_BATCH_SIZE;
+            renderTrackList();
+        }, 120);
+    });
 
     async function selectTrack(index, autoPlay = true, forceSkipUnsavedCheck = false) {
         if (index < 0 || index >= currentItems.length) return;
@@ -5138,8 +5742,9 @@
         const abortController = new AbortController();
         activeTrackAbortController = abortController;
 
+        const prevIndex = currentIndex;
         currentIndex = index;
-        renderTrackList();
+        updateActiveTrackHighlight(prevIndex, index);
 
         const item = currentItems[index];
         headerProgress.textContent = t('web.header.status.loading_track', item.fileName);
@@ -8203,6 +8808,9 @@
             if (result.success) {
                 showToast(result.message || (choice === 'LRCLIB' ? t('web.comparator.save_online_default_toast') : t('web.comparator.save_local_default_toast')));
                 currentItems[currentIndex].status = (choice === 'LRCLIB') ? 'SAVED_LRCLIB' : 'KEPT_LOCAL';
+                if (choice === 'LRCLIB' || (customLrc && customLrc.trim().length > 0)) {
+                    currentItems[currentIndex].hasLyric = true;
+                }
                 markCurrentTrackAsSaved();
                 updateFilterCounts();
                 renderTrackList();
@@ -8216,14 +8824,20 @@
     }
 
     function prevTrack(forceSkipUnsavedCheck = false) {
-        if (currentIndex > 0) {
-            selectTrack(currentIndex - 1, true, forceSkipUnsavedCheck === true);
+        for (let i = currentIndex - 1; i >= 0; i--) {
+            if (itemMatchesActiveFilters(currentItems[i])) {
+                selectTrack(i, true, forceSkipUnsavedCheck === true);
+                return;
+            }
         }
     }
 
     function nextTrack(forceSkipUnsavedCheck = false) {
-        if (currentIndex < currentItems.length - 1) {
-            selectTrack(currentIndex + 1, true, forceSkipUnsavedCheck === true);
+        for (let i = currentIndex + 1; i < currentItems.length; i++) {
+            if (itemMatchesActiveFilters(currentItems[i])) {
+                selectTrack(i, true, forceSkipUnsavedCheck === true);
+                return;
+            }
         }
     }
 
@@ -8507,6 +9121,7 @@
                     showToast(data.message || t('web.instrumental.saved_toast'));
                     if (currentItems[currentIndex]) {
                         currentItems[currentIndex].status = 'KEPT_LOCAL';
+                        currentItems[currentIndex].hasLyric = true;
                     }
                     markCurrentTrackAsSaved();
                     updateFilterCounts();
@@ -8679,6 +9294,7 @@
                 if (data.success) {
                     savedCount++;
                     item.status = 'SAVED_LRCLIB';
+                    item.hasLyric = true;
                     row.style.color = '#34d399';
                     row.textContent = `✔ [${data.source || 'ONLINE'}] ${item.fileName}`;
                 } else {
@@ -8776,6 +9392,10 @@
             }
             if (allApiResultsModal && allApiResultsModal.style.display === 'flex') {
                 closeAllApiResultsModal();
+                return;
+            }
+            if (libraryBrowserModal && libraryBrowserModal.style.display === 'flex') {
+                closeLibraryBrowserModal();
                 return;
             }
             if (actionModal && actionModal.style.display === 'flex') {
@@ -9076,6 +9696,7 @@
             const data = await res.json();
             applyLocalePayload(data, showFeedbackToast);
             await loadMenuOptions();
+            if (typeof updateLibraryModeUI === 'function') updateLibraryModeUI();
             if (typeof renderIssueTagFilterChips === 'function') renderIssueTagFilterChips();
             if (typeof renderTrackList === 'function') renderTrackList();
             if (logsInitialized || (viewLogs && viewLogs.classList.contains('active'))) {
