@@ -48,3 +48,8 @@ bin/
 /logs/flac_lyric.log.0.lck
 /logs/flac_lyric.log.1
 /logs/
+
+### Temporary / CI ###
+__pycache__/
+*.py[cod]
+previous_release/

@@ -1,0 +1,163 @@
+name: Reusable Auto Version (x.y.z.h) and Release
+
+on:
+  workflow_call:
+    inputs:
+      branch:
+        description: 'Target branch for version bump commit'
+        required: false
+        default: 'master'
+        type: string
+      artifact_prefix:
+        description: 'JAR archive base name'
+        required: false
+        default: 'flac_lyric'
+        type: string
+      java_version:
+        description: 'JDK version'
+        required: false
+        default: '25'
+        type: string
+      force_release:
+        description: 'Force release even when JAR hash is unchanged'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  release:
+    name: Auto Version (x.y.z.h) and Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.branch }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up JDK ${{ inputs.java_version }}
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          java-version: ${{ inputs.java_version }}
+          distribution: 'temurin'
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          gradle-version: wrapper
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.x'
+
+      - name: Build Temporary JAR
+        run: |
+          chmod +x gradlew
+          ./gradlew jar
+
+      - name: Check JAR Hash Difference
+        id: hash_check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ inputs.force_release }}" = "true" ]; then
+            echo "Force release requested. Proceeding with release."
+            echo "skip_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          mkdir -p previous_release
+          if gh release download -p "*.jar" -D previous_release; then
+            echo "Found previous release JAR."
+            PREV_JAR=$(ls previous_release/*.jar | head -n 1)
+            NEW_JAR=$(ls build/libs/*.jar | head -n 1)
+            PREV_HASH=$(sha256sum "$PREV_JAR" | cut -d' ' -f1)
+            NEW_HASH=$(sha256sum "$NEW_JAR" | cut -d' ' -f1)
+            echo "Previous JAR Hash: $PREV_HASH"
+            echo "New JAR Hash:      $NEW_HASH"
+            if [ "$PREV_HASH" = "$NEW_HASH" ]; then
+              echo "Hashes are identical. Skipping release."
+              echo "skip_release=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "Hashes are different. Proceeding with release."
+              echo "skip_release=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "No previous release JAR found. Proceeding with release."
+            echo "skip_release=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Generate Changelog
+        if: steps.hash_check.outputs.skip_release != 'true'
+        run: |
+          LATEST_TAG=$(git describe --tags --match "v[0-9]*" --abbrev=0 2>/dev/null || echo "")
+          echo "Latest tag found for changelog: $LATEST_TAG"
+          echo "### Alterações" > changelog.txt
+          if [ -n "$LATEST_TAG" ]; then
+            git log "$LATEST_TAG..HEAD" --no-merges --grep="\[skip ci\]" --invert-grep --oneline >> changelog.txt
+          else
+            git log HEAD -n 20 --no-merges --grep="\[skip ci\]" --invert-grep --oneline >> changelog.txt
+          fi
+          echo "" >> changelog.txt
+          echo "_Esta lista de alterações foi gerada automaticamente._" >> changelog.txt
+          cat changelog.txt
+
+      - name: Calculate and Bump Version
+        if: steps.hash_check.outputs.skip_release != 'true'
+        id: bump_version
+        run: |
+          python .github/scripts/bump-version.py
+          VERSION=$(cat new_version.txt)
+          echo "NEW_VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Rebuild JAR with Bumped Version and Checksum
+        if: steps.hash_check.outputs.skip_release != 'true'
+        run: |
+          ./gradlew clean jar
+          JAR_FILE="build/libs/${{ inputs.artifact_prefix }}-${{ env.NEW_VERSION }}.jar"
+          sha256sum "$JAR_FILE" > "${JAR_FILE}.sha256"
+          cat "${JAR_FILE}.sha256"
+
+      - name: Commit and Push build.gradle.kts
+        if: steps.hash_check.outputs.skip_release != 'true'
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git config core.fileMode false
+          git add build.gradle.kts
+          git commit -m "chore(release): bump version to ${{ env.NEW_VERSION }} [skip ci]" || echo "No changes to commit"
+          git pull origin "${{ inputs.branch }}" --rebase --autostash
+          git push origin "HEAD:${{ inputs.branch }}"
+
+      - name: Create and Push Git Tag
+        if: steps.hash_check.outputs.skip_release != 'true'
+        run: |
+          git tag "v${{ env.NEW_VERSION }}"
+          git push origin "v${{ env.NEW_VERSION }}"
+
+      - name: Create GitHub Release and Upload JAR
+        if: steps.hash_check.outputs.skip_release != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "v${{ env.NEW_VERSION }}" \
+            "build/libs/${{ inputs.artifact_prefix }}-${{ env.NEW_VERSION }}.jar" \
+            "build/libs/${{ inputs.artifact_prefix }}-${{ env.NEW_VERSION }}.jar.sha256" \
+            --title "Release v${{ env.NEW_VERSION }}" \
+            --notes-file changelog.txt

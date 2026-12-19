@@ -1,20 +1,20 @@
 plugins {
-    kotlin("jvm") version "+"
+    kotlin("jvm") version "2.5.0"
     application
-    id("org.jetbrains.dokka") version "+"
+    id("org.jetbrains.dokka") version "2.3.1"
 }
 
 group = "br.com.dhionata"
-version = findProperty("version") as? String ?: "1.7.0"
+version = "1.17.0.0"
 
 dependencies {
-    testImplementation("org.jetbrains.kotlin:kotlin-test:+")
-    implementation("org.apache.commons:commons-text:+")
-    implementation("com.squareup.okhttp3:okhttp:+")
-    implementation("net.jthink:jaudiotagger:+")
-    implementation("org.jflac:jflac-codec:+")
-    implementation("com.github.wendykierp:JTransforms:+")
-    implementation("com.google.code.gson:gson:+")
+    testImplementation(kotlin("test"))
+    implementation("org.apache.commons:commons-text:1.15.0")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
+    implementation("net.jthink:jaudiotagger:3.0.1")
+    implementation("org.jflac:jflac-codec:1.5.2")
+    implementation("com.github.wendykierp:JTransforms:3.2")
+    implementation("com.google.code.gson:gson:2.15.0")
 }
 
 tasks.test {
@@ -24,12 +24,22 @@ tasks.test {
 
 tasks.jar {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
     manifest {
-        attributes["Main-Class"] = "MainKt"
+        attributes(
+            "Main-Class" to "MainKt",
+            "Implementation-Title" to project.name,
+            "Implementation-Version" to project.version.toString(),
+        )
     }
 
-    configurations["runtimeClasspath"].forEach { file: File ->
-        from(zipTree(file.absoluteFile))
+    from(
+        configurations.runtimeClasspath.get().map { file ->
+            if (file.isDirectory) file else zipTree(file)
+        },
+    ) {
+        exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
     }
 }
 
