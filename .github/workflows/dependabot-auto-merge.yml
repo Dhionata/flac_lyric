@@ -51,6 +51,7 @@ jobs:
     if: needs.auto-merge.outputs.merged == 'true'
     permissions:
       contents: write
+      actions: read
       id-token: write
       attestations: write
     uses: ./.github/workflows/reusable-release.yml
@@ -64,5 +65,6 @@ jobs:
       runtime_modules: 'java.base,java.desktop,java.logging,java.naming,java.xml,java.net.http,java.scripting,java.sql,jdk.crypto.ec,jdk.httpserver,jdk.charsets,jdk.unsupported'
       java_options: ''
       upgrade_uuid: '8c3236d6-ab8f-4f69-a9ff-4c10145eeeee'
+      signpath_project_slug: 'flac-lyric'
       force_release: false
     secrets: inherit

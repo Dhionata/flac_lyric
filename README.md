@@ -111,3 +111,9 @@ The project uses **Dokka V2** to automatically generate documentation for all Ko
 ```
 The generated HTML documentation will be available inside:
 `build/dokka/html/index.html`
+
+---
+
+## License
+
+Licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE) for full terms.
