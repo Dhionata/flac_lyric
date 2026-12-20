@@ -92,6 +92,8 @@ class WebReviewRouter(
         try {
             when (path) {
                 "/" if method == "GET" -> handleIndex(exchange)
+                "/favicon.svg" if method == "GET" -> handleStaticBinary(exchange, ui.AppWindowIconLoader.loadFaviconSvgBytes(), "image/svg+xml; charset=UTF-8")
+                "/favicon.ico" if method == "GET" -> handleStaticBinary(exchange, ui.AppWindowIconLoader.loadFaviconIcoBytes(), "image/x-icon")
                 "/api/reports" if method == "GET" -> handleListReports(exchange)
                 "/api/items" if method == "GET" -> handleGetItems(exchange)
                 "/api/library/tracks" if method == "GET" -> handleGetLibraryTracks(exchange)
@@ -124,6 +126,18 @@ class WebReviewRouter(
         } catch (e: Exception) {
             sendJsonResponse(exchange, 500, mapOf("error" to (e.message ?: e.toString())))
         }
+    }
+
+    private fun handleStaticBinary(exchange: HttpExchange, bytes: ByteArray?, contentType: String) {
+        if (bytes == null) {
+            exchange.sendResponseHeaders(404, -1)
+            exchange.close()
+            return
+        }
+        exchange.responseHeaders.set("Content-Type", contentType)
+        exchange.responseHeaders.set("Cache-Control", "public, max-age=86400")
+        exchange.sendResponseHeaders(200, bytes.size.toLong())
+        exchange.responseBody.use { it.write(bytes) }
     }
 
     private fun buildLocalePayload(): Map<String, Any?> {

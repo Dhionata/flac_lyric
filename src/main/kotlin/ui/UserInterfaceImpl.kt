@@ -49,6 +49,7 @@ class UserInterfaceImpl(
 
     init {
         UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
+        AppWindowIconLoader.applyTo(frame)
         frame.type = Window.Type.UTILITY
         frame.isUndecorated = true
         frame.defaultCloseOperation = WindowConstants.DISPOSE_ON_CLOSE
