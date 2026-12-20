@@ -49,11 +49,31 @@ To ensure high performance and resource efficiency when processing large volumes
 
 ---
 
-## Getting Started
+## Downloads & Releases (Windows / Cross-Platform)
+
+Prebuilt packages are published automatically on [**GitHub Releases**](https://github.com/Dhionata/flac_lyric/releases/latest):
+
+| Package | File | Requirements |
+| :--- | :--- | :--- |
+| **Windows Installer (Recommended)** | `flac_lyric-*-windows-x64-installer.msi` | None (bundles a custom mini-JRE 25 LTS, per-user install without UAC) |
+| **Windows Portable** | `flac_lyric-*-windows-x64-portable.zip` | None (extract and launch `FlacLyric.exe`) |
+| **Cross-Platform JAR** | `flac_lyric-*.jar` | Java 25+ (`java -jar flac_lyric-*.jar`) |
+
+### Integrity & Provenance Verification
+- **SHA-256** checksums are displayed natively by GitHub in the release **Assets** list.
+- **BLAKE3** checksums are included in the integrity table inside each Release description.
+- **SLSA / Sigstore Provenance** can be verified via GitHub CLI:
+  ```bash
+  gh attestation verify flac_lyric-*-windows-x64-installer.msi --owner Dhionata
+  ```
+
+---
+
+## Getting Started (Development)
 
 ### Prerequisites
 
-- Java Development Kit (JDK) 17 or higher
+- Java Development Kit (JDK) 25
 - Gradle (provided via wrapper `gradlew` / `gradlew.bat`)
 
 ---
