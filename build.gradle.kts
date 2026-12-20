@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "br.com.dhionata"
-version = "1.17.0.1"
+version = "1.17.1.0"
 
 dependencies {
     testImplementation(kotlin("test"))
