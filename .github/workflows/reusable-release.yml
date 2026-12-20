@@ -9,14 +9,46 @@ on:
         default: 'master'
         type: string
       artifact_prefix:
-        description: 'JAR archive base name'
+        description: 'Artifact file name prefix (e.g. GeradorDeSenhas)'
+        required: true
+        type: string
+      app_name:
+        description: 'Application executable and installer display name'
+        required: true
+        type: string
+      app_description:
+        description: 'Application description shown in Windows installer metadata'
         required: false
-        default: 'flac_lyric'
+        default: ''
+        type: string
+      main_class:
+        description: 'JVM entry-point main class'
+        required: false
+        default: 'MainKt'
         type: string
       java_version:
-        description: 'JDK version'
+        description: 'JDK version used to compile and assemble the JAR'
         required: false
         default: '25'
+        type: string
+      runtime_modules:
+        description: 'Comma-separated JDK 25 modules bundled by jlink into the embedded mini-JRE'
+        required: false
+        default: 'java.base,java.desktop,java.logging'
+        type: string
+      java_options:
+        description: 'Optional space-separated JVM arguments baked into the native launcher'
+        required: false
+        default: ''
+        type: string
+      upgrade_uuid:
+        description: 'Static RFC 4122 UUID for Windows MSI seamless upgrades'
+        required: true
+        type: string
+      icon_path:
+        description: 'Optional path to a Windows .ico icon for EXE/MSI'
+        required: false
+        default: ''
         type: string
       force_release:
         description: 'Force release even when JAR hash is unchanged'
@@ -26,16 +58,22 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 jobs:
-  release:
-    name: Auto Version (x.y.z.h) and Release
+  prepare-and-jar:
+    name: Verify Changes and Build Reproducible JAR
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
+    outputs:
+      skip_release: ${{ steps.hash_check.outputs.skip_release }}
+      new_version: ${{ steps.bump_version.outputs.new_version }}
+      jar_name: ${{ steps.bump_version.outputs.jar_name }}
 
     steps:
       - name: Checkout Repository
@@ -106,58 +144,244 @@ jobs:
       - name: Generate Changelog
         if: steps.hash_check.outputs.skip_release != 'true'
         run: |
+          mkdir -p release_stage
           LATEST_TAG=$(git describe --tags --match "v[0-9]*" --abbrev=0 2>/dev/null || echo "")
           echo "Latest tag found for changelog: $LATEST_TAG"
-          echo "### Alterações" > changelog.txt
+          echo "### Alterações" > release_stage/changelog.txt
           if [ -n "$LATEST_TAG" ]; then
-            git log "$LATEST_TAG..HEAD" --no-merges --grep="\[skip ci\]" --invert-grep --oneline >> changelog.txt
+            git log "$LATEST_TAG..HEAD" --no-merges --grep="\[skip ci\]" --invert-grep --oneline >> release_stage/changelog.txt
           else
-            git log HEAD -n 20 --no-merges --grep="\[skip ci\]" --invert-grep --oneline >> changelog.txt
+            git log HEAD -n 20 --no-merges --grep="\[skip ci\]" --invert-grep --oneline >> release_stage/changelog.txt
           fi
-          echo "" >> changelog.txt
-          echo "_Esta lista de alterações foi gerada automaticamente._" >> changelog.txt
-          cat changelog.txt
+          echo "" >> release_stage/changelog.txt
+          echo "_Esta lista de alterações foi gerada automaticamente._" >> release_stage/changelog.txt
+          cat release_stage/changelog.txt
 
-      - name: Calculate and Bump Version
+      - name: Calculate Next Version (x.y.z.h)
         if: steps.hash_check.outputs.skip_release != 'true'
         id: bump_version
         run: |
           python .github/scripts/bump-version.py
           VERSION=$(cat new_version.txt)
-          echo "NEW_VERSION=$VERSION" >> "$GITHUB_ENV"
+          JAR_NAME="${{ inputs.artifact_prefix }}-${VERSION}.jar"
+          echo "new_version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "jar_name=${JAR_NAME}" >> "$GITHUB_OUTPUT"
 
-      - name: Rebuild JAR with Bumped Version and Checksum
+      - name: Rebuild Reproducible JAR with Bumped Version
         if: steps.hash_check.outputs.skip_release != 'true'
         run: |
           ./gradlew clean jar
-          JAR_FILE="build/libs/${{ inputs.artifact_prefix }}-${{ env.NEW_VERSION }}.jar"
-          sha256sum "$JAR_FILE" > "${JAR_FILE}.sha256"
-          cat "${JAR_FILE}.sha256"
+          cp "build/libs/${{ steps.bump_version.outputs.jar_name }}" "release_stage/${{ steps.bump_version.outputs.jar_name }}"
 
-      - name: Commit and Push build.gradle.kts
+      - name: Upload Release Stage Artifact
         if: steps.hash_check.outputs.skip_release != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-stage
+          path: release_stage/
+          retention-days: 1
+
+  package-and-publish:
+    name: Package Windows (ZIP + MSI + JRE 25) and Publish Release
+    needs: prepare-and-jar
+    if: needs.prepare-and-jar.outputs.skip_release != 'true'
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.branch }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download Release Stage Artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-stage
+          path: release_stage
+
+      - name: Set up JDK 25 LTS (Mini-JRE + jpackage)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      - name: Set up Python and BLAKE3
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.x'
+
+      - name: Install BLAKE3 Python Package
+        shell: pwsh
         run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          python -m pip install --upgrade pip
+          pip install blake3
+
+      - name: Install WiX Toolset 5 and Extensions
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet tool update --global wix --version 5.0.2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $dotnetTools = Join-Path $env:USERPROFILE '.dotnet\tools'
+          $env:PATH = "$dotnetTools;$env:PATH"
+          $dotnetTools | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          wix --version
+          wix extension add --global WixToolset.Util.wixext/5.0.2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          wix extension add --global WixToolset.UI.wixext/5.0.2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build Embedded Mini-JRE 25 LTS (jlink)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          jlink `
+            --add-modules "${{ inputs.runtime_modules }}" `
+            --strip-debug `
+            --no-man-pages `
+            --no-header-files `
+            --compress=zip-6 `
+            --output build/runtime
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Package Portable ZIP and Windows MSI Installer (jpackage)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Remove-Item Env:WIX -ErrorAction SilentlyContinue
+
+          $version = '${{ needs.prepare-and-jar.outputs.new_version }}'
+          $jarName = '${{ needs.prepare-and-jar.outputs.jar_name }}'
+          $appName = '${{ inputs.app_name }}'
+          $artifactPrefix = '${{ inputs.artifact_prefix }}'
+          $mainClass = '${{ inputs.main_class }}'
+          $javaOptions = '${{ inputs.java_options }}'
+          $appDescription = '${{ inputs.app_description }}'
+          $upgradeUuid = '${{ inputs.upgrade_uuid }}'
+          $iconPath = '${{ inputs.icon_path }}'
+
+          New-Item -ItemType Directory -Force -Path 'dist_input', 'dist_image', 'dist_msi', 'dist' | Out-Null
+          Copy-Item -Path (Join-Path 'release_stage' $jarName) -Destination (Join-Path 'dist_input' $jarName) -Force
+          Copy-Item -Path (Join-Path 'release_stage' $jarName) -Destination (Join-Path 'dist' $jarName) -Force
+
+          # 1) Build reusable native app-image (EXE + custom mini-JRE 25 LTS)
+          $imageArgs = @(
+            '--type', 'app-image',
+            '--name', $appName,
+            '--app-version', $version,
+            '--vendor', 'Dhionata',
+            '--input', 'dist_input',
+            '--main-jar', $jarName,
+            '--main-class', $mainClass,
+            '--runtime-image', 'build/runtime',
+            '--dest', 'dist_image'
+          )
+          if (-not [string]::IsNullOrWhiteSpace($appDescription)) {
+            $imageArgs += @('--description', $appDescription)
+          }
+          if (-not [string]::IsNullOrWhiteSpace($iconPath) -and (Test-Path $iconPath)) {
+            $imageArgs += @('--icon', $iconPath)
+          }
+          if (-not [string]::IsNullOrWhiteSpace($javaOptions)) {
+            foreach ($opt in ($javaOptions -split '\s+' | Where-Object { $_ })) {
+              $imageArgs += @('--java-options', $opt)
+            }
+          }
+
+          & jpackage @imageArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          # 2) Compress app-image into Portable ZIP (Optimal compression, clean top-level folder)
+          $appImageDir = Join-Path 'dist_image' $appName
+          $zipPath = Join-Path (Resolve-Path 'dist').Path "$artifactPrefix-$version-windows-x64-portable.zip"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::CreateFromDirectory(
+            (Resolve-Path $appImageDir).Path,
+            $zipPath,
+            [System.IO.Compression.CompressionLevel]::Optimal,
+            $true
+          )
+
+          # 3) Build per-user Windows MSI installer reusing the exact app-image
+          $msiArgs = @(
+            '--type', 'msi',
+            '--name', $appName,
+            '--app-version', $version,
+            '--vendor', 'Dhionata',
+            '--app-image', $appImageDir,
+            '--win-per-user-install',
+            '--win-dir-chooser',
+            '--win-menu',
+            '--win-shortcut',
+            '--win-upgrade-uuid', $upgradeUuid,
+            '--dest', 'dist_msi'
+          )
+          if (-not [string]::IsNullOrWhiteSpace($appDescription)) {
+            $msiArgs += @('--description', $appDescription)
+          }
+          if (-not [string]::IsNullOrWhiteSpace($iconPath) -and (Test-Path $iconPath)) {
+            $msiArgs += @('--icon', $iconPath)
+          }
+
+          & jpackage @msiArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $builtMsi = Get-ChildItem -Path 'dist_msi' -Filter '*.msi' | Select-Object -First 1
+          if (-not $builtMsi) {
+            throw 'Arquivo .msi não gerado pelo jpackage.'
+          }
+          $finalMsi = Join-Path 'dist' "$artifactPrefix-$version-windows-x64-installer.msi"
+          Move-Item -Path $builtMsi.FullName -Destination $finalMsi -Force
+
+          Write-Host '=== Artefatos finais prontos para publicação ==='
+          Get-ChildItem -Path 'dist' -File | Format-Table Name, Length -AutoSize
+
+      - name: Compute BLAKE3 Integrity Table for Release Notes
+        shell: pwsh
+        run: |
+          python .github/scripts/append-blake3-notes.py `
+            --notes-file "release_stage/changelog.txt" `
+            --owner "${{ github.repository_owner }}" `
+            --is-private "${{ github.event.repository.private }}" `
+            dist
+
+      - name: Commit Version Bump and Push Tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.prepare-and-jar.outputs.new_version }}"
+          python .github/scripts/bump-version.py --set-version "$VERSION"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
           git config core.fileMode false
           git add build.gradle.kts
-          git commit -m "chore(release): bump version to ${{ env.NEW_VERSION }} [skip ci]" || echo "No changes to commit"
+          git commit -m "chore(release): bump version to ${VERSION} [skip ci]" || echo "No changes to commit"
           git pull origin "${{ inputs.branch }}" --rebase --autostash
           git push origin "HEAD:${{ inputs.branch }}"
+          git tag "v${VERSION}"
+          git push origin "v${VERSION}"
 
-      - name: Create and Push Git Tag
-        if: steps.hash_check.outputs.skip_release != 'true'
-        run: |
-          git tag "v${{ env.NEW_VERSION }}"
-          git push origin "v${{ env.NEW_VERSION }}"
-
-      - name: Create GitHub Release and Upload JAR
-        if: steps.hash_check.outputs.skip_release != 'true'
+      - name: Create GitHub Release and Upload Assets
+        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "v${{ env.NEW_VERSION }}" \
-            "build/libs/${{ inputs.artifact_prefix }}-${{ env.NEW_VERSION }}.jar" \
-            "build/libs/${{ inputs.artifact_prefix }}-${{ env.NEW_VERSION }}.jar.sha256" \
-            --title "Release v${{ env.NEW_VERSION }}" \
-            --notes-file changelog.txt
+          $version = '${{ needs.prepare-and-jar.outputs.new_version }}'
+          $assets = Get-ChildItem -Path 'dist' -File | Sort-Object Name | ForEach-Object { $_.FullName }
+          gh release create "v$version" @assets `
+            --title "Release v$version" `
+            --notes-file "release_stage/changelog.txt"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Generate Artifact Attestations (SLSA / Sigstore)
+        if: github.event.repository.private == false
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: 'dist/*'

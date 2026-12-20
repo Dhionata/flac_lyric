@@ -1,3 +1,4 @@
+import argparse
 import re
 import subprocess
 import sys
@@ -132,15 +133,31 @@ def update_gradle_version(gradle_content: str, new_version: str) -> str:
     return updated_content
 
 
-def main() -> None:
+def main(argv: Optional[Sequence[str]] = None) -> None:
+    parser = argparse.ArgumentParser(description='Calcula e aplica versão x.y.z.h em build.gradle.kts.')
+    parser.add_argument(
+        '--set-version',
+        dest='set_version',
+        default=None,
+        help='Define explicitamente a versão em build.gradle.kts sem recalcular via git.',
+    )
+    args = parser.parse_args(argv)
     gradle_file = 'build.gradle.kts'
 
     try:
-        with open(gradle_file, 'r', encoding='utf-8') as file:
+        with open(gradle_file, 'r', encoding='utf-8', newline='') as file:
             content = file.read()
     except FileNotFoundError:
         print(f'Erro: Arquivo {gradle_file} não encontrado.')
         sys.exit(1)
+
+    if args.set_version:
+        new_version = args.set_version.strip().lstrip('v')
+        updated_content = update_gradle_version(content, new_version)
+        with open(gradle_file, 'w', encoding='utf-8', newline='') as file:
+            file.write(updated_content)
+        print(f'Arquivo {gradle_file} atualizado explicitamente para versão: {new_version}')
+        return
 
     current_version_in_file = extract_gradle_version(content)
     print(f'Versão atual em build.gradle.kts: {current_version_in_file}')
@@ -168,7 +185,7 @@ def main() -> None:
     print(f'Nova versão calculada: {new_version}')
 
     updated_content = update_gradle_version(content, new_version)
-    with open(gradle_file, 'w', encoding='utf-8') as file:
+    with open(gradle_file, 'w', encoding='utf-8', newline='') as file:
         file.write(updated_content)
     print(f'Arquivo {gradle_file} atualizado com sucesso para versão: {new_version}')
 

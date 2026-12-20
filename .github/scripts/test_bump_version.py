@@ -49,6 +49,11 @@ class BumpVersionTests(unittest.TestCase):
         self.assertIn('version = "1.1.0.0"', updated)
         self.assertEqual(bump_version.extract_gradle_version(updated), '1.1.0.0')
 
+    def test_update_gradle_version_preserves_crlf_line_endings(self) -> None:
+        sample = 'group = "br.com.dhionata"\r\nversion = "1.0.1.0"\r\n'
+        updated = bump_version.update_gradle_version(sample, '1.2.0.0')
+        self.assertEqual(updated, 'group = "br.com.dhionata"\r\nversion = "1.2.0.0"\r\n')
+
 
 if __name__ == '__main__':
     unittest.main()

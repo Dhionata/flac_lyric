@@ -58,6 +58,7 @@ jobs:
         run: |
           python .github/scripts/test_bump_version.py -v
           python .github/scripts/test_auto_merge_dependabot.py -v
+          python .github/scripts/test_append_blake3_notes.py -v
 
       - name: Run Unit Tests
         run: ./gradlew test
@@ -75,10 +76,18 @@ jobs:
     if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || github.event_name == 'workflow_dispatch'
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     uses: ./.github/workflows/reusable-release.yml
     with:
       branch: master
       artifact_prefix: flac_lyric
+      app_name: FlacLyric
+      app_description: 'Gerenciador de letras sincronizadas e metadados para arquivos FLAC'
+      main_class: MainKt
       java_version: '25'
+      runtime_modules: 'java.base,java.desktop,java.logging,java.naming,java.xml,java.net.http,java.scripting,java.sql,jdk.crypto.ec,jdk.httpserver,jdk.charsets,jdk.unsupported'
+      java_options: ''
+      upgrade_uuid: '8c3236d6-ab8f-4f69-a9ff-4c10145eeeee'
       force_release: ${{ github.event_name == 'workflow_dispatch' }}
     secrets: inherit
