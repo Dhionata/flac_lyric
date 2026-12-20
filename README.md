@@ -67,6 +67,8 @@ Prebuilt packages are published automatically on [**GitHub Releases**](https://g
   gh attestation verify flac_lyric-*-windows-x64-installer.msi --owner Dhionata
   ```
 
+> Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/). See our [Code Signing Policy](CODE_SIGNING_POLICY.md).
+
 ---
 
 ## Getting Started (Development)
