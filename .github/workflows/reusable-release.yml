@@ -55,16 +55,6 @@ on:
         required: false
         default: ''
         type: string
-      signpath_project_slug:
-        description: 'Optional SignPath Foundation project slug (overridden by SIGNPATH_PROJECT_SLUG secret)'
-        required: false
-        default: ''
-        type: string
-      signpath_policy_slug:
-        description: 'Optional SignPath Foundation signing policy slug'
-        required: false
-        default: 'release-signing'
-        type: string
       force_release:
         description: 'Force release even when JAR hash is unchanged'
         required: false
@@ -311,60 +301,6 @@ jobs:
           & jpackage @imageArgs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Check SignPath Credentials
-        id: signpath_check
-        shell: bash
-        env:
-          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
-          SIGNPATH_ORGANIZATION_ID: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          SIGNPATH_PROJECT_SLUG: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
-          SIGNPATH_SIGNING_POLICY_SLUG: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG }}
-        run: |
-          PROJECT_SLUG="${SIGNPATH_PROJECT_SLUG:-${{ inputs.signpath_project_slug }}}"
-          POLICY_SLUG="${SIGNPATH_SIGNING_POLICY_SLUG:-${{ inputs.signpath_policy_slug }}}"
-          if [ -n "$SIGNPATH_API_TOKEN" ] && [ -n "$SIGNPATH_ORGANIZATION_ID" ] && [ -n "$PROJECT_SLUG" ]; then
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-            echo "project_slug=${PROJECT_SLUG}" >> "$GITHUB_OUTPUT"
-            echo "policy_slug=${POLICY_SLUG}" >> "$GITHUB_OUTPUT"
-            echo "SignPath credentials detected for project '${PROJECT_SLUG}'. Authenticode signing ENABLED."
-          else
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "SignPath credentials not configured. Proceeding with unsigned EXE/MSI (BLAKE3 + SLSA Attestations active)."
-          fi
-
-      - name: Upload Unsigned Native Launcher EXE for SignPath
-        if: steps.signpath_check.outputs.configured == 'true'
-        id: upload_unsigned_exe
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: unsigned-launcher-exe
-          path: dist_image/${{ inputs.app_name }}/${{ inputs.app_name }}.exe
-          retention-days: 1
-          if-no-files-found: error
-
-      - name: Sign Native Launcher EXE with SignPath Foundation
-        if: steps.signpath_check.outputs.configured == 'true'
-        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ steps.signpath_check.outputs.project_slug }}
-          signing-policy-slug: ${{ steps.signpath_check.outputs.policy_slug }}
-          github-artifact-id: ${{ steps.upload_unsigned_exe.outputs.artifact-id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          wait-for-completion: true
-          output-artifact-directory: 'dist_signed_exe'
-
-      - name: Replace Launcher EXE with Signed Binary
-        if: steps.signpath_check.outputs.configured == 'true'
-        shell: pwsh
-        run: |
-          $signedExe = Get-ChildItem -Path 'dist_signed_exe' -Filter '*.exe' -Recurse | Select-Object -First 1
-          if (-not $signedExe) { throw 'Signed launcher EXE was not found in dist_signed_exe.' }
-          $targetExe = "dist_image/${{ inputs.app_name }}/${{ inputs.app_name }}.exe"
-          Copy-Item -Path $signedExe.FullName -Destination $targetExe -Force
-          Write-Host "Replaced $targetExe with SignPath-signed binary."
-
       - name: Package Portable ZIP and Windows MSI Installer (jpackage)
         shell: pwsh
         run: |
@@ -380,7 +316,7 @@ jobs:
           $upgradeUuid = '${{ inputs.upgrade_uuid }}'
           $iconPath = '${{ inputs.icon_path }}'
 
-          # 1) Compress app-image (with signed EXE if SignPath enabled) into Portable ZIP
+          # 1) Compress app-image into Portable ZIP
           $appImageDir = Join-Path 'dist_image' $appName
           $zipPath = Join-Path (Resolve-Path 'dist').Path "$artifactPrefix-$version-windows-x64-portable.zip"
           Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -422,39 +358,6 @@ jobs:
           }
           $finalMsi = Join-Path 'dist' "$artifactPrefix-$version-windows-x64-installer.msi"
           Move-Item -Path $builtMsi.FullName -Destination $finalMsi -Force
-
-      - name: Upload Unsigned MSI Installer for SignPath
-        if: steps.signpath_check.outputs.configured == 'true'
-        id: upload_unsigned_msi
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: unsigned-installer-msi
-          path: dist/${{ inputs.artifact_prefix }}-${{ needs.prepare-and-jar.outputs.new_version }}-windows-x64-installer.msi
-          retention-days: 1
-          if-no-files-found: error
-
-      - name: Sign MSI Installer with SignPath Foundation
-        if: steps.signpath_check.outputs.configured == 'true'
-        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ steps.signpath_check.outputs.project_slug }}
-          signing-policy-slug: ${{ steps.signpath_check.outputs.policy_slug }}
-          github-artifact-id: ${{ steps.upload_unsigned_msi.outputs.artifact-id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          wait-for-completion: true
-          output-artifact-directory: 'dist_signed_msi'
-
-      - name: Replace MSI Installer with Signed Package
-        if: steps.signpath_check.outputs.configured == 'true'
-        shell: pwsh
-        run: |
-          $signedMsi = Get-ChildItem -Path 'dist_signed_msi' -Filter '*.msi' -Recurse | Select-Object -First 1
-          if (-not $signedMsi) { throw 'Signed MSI installer was not found in dist_signed_msi.' }
-          $targetMsi = "dist/${{ inputs.artifact_prefix }}-${{ needs.prepare-and-jar.outputs.new_version }}-windows-x64-installer.msi"
-          Copy-Item -Path $signedMsi.FullName -Destination $targetMsi -Force
-          Write-Host "Replaced $targetMsi with SignPath-signed installer."
 
       - name: Compute BLAKE3 Integrity Table for Release Notes
         shell: pwsh

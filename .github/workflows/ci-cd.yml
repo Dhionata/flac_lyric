@@ -91,6 +91,5 @@ jobs:
       java_options: ''
       upgrade_uuid: '8c3236d6-ab8f-4f69-a9ff-4c10145eeeee'
       icon_path: 'src/main/resources/icons/app.ico'
-      signpath_project_slug: 'flac-lyric'
       force_release: ${{ github.event_name == 'workflow_dispatch' }}
     secrets: inherit
